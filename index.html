@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Página Personal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(180deg, #1e1b4b 0%, #4c1d95 45%, #a21caf 80%, #fb7185 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        #fondo-animado {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        header,
+        .conten-principal {
+            position: relative;
+            z-index: 1;
+        }
+
+        .contenedor {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .titulo {
+            color: white;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 6px rgba(0, 0, 0, 0.5);
+        }
+
+        .conten-principal {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(4px);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 900px;
+            width: 100%;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+        }
+
+        .conten-imagen {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .conten-imagen img {
+            width: 210px;
+            height: 210px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 5px solid #ffd700;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.55), 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .conten-parrafo {
+            text-align: center;
+        }
+
+        .parrafo {
+            color: #666;
+            font-size: 1.1em;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        .botones_1 {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        .boton_1 {
+            background: linear-gradient(135deg, #87CEEB, #B0E0E6);
+            color: #333;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .boton_1:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(135, 206, 235, 0.4);
+        }
+
+        .horario {
+            margin-top: 30px;
+            overflow-x: auto;
+            background: rgba(255, 255, 255, 0.45);
+            border-radius: 18px;
+            padding: 18px 14px;
+            border: 2px solid rgba(255, 215, 0, 0.5);
+            backdrop-filter: blur(2px);
+        }
+
+        .h-titulo {
+            color: #333;
+            font-size: 1.5em;
+            margin-bottom: 20px;
+        }
+
+        .tabla {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0 auto;
+            box-sizing: border-box;
+        }
+
+        .tabla th,
+        .tabla td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+            font-size: 0.9em;
+        }
+
+        .tabla th {
+            background: #b8e6b8;
+            color: #000;
+            font-weight: 600;
+        }
+
+        .tabla tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        .tabla tr:hover {
+            background-color: #f1f1f1;
+        }
+
+        .tabla.modo-hacker {
+            background-color: #ffe4ec;
+            color: #2e8b57;
+            font-family: 'Courier New', monospace;
+        }
+
+        .tabla.modo-hacker th {
+            background: #ffb6c1;
+            color: #2e8b57;
+            border-color: #2e8b57;
+        }
+
+        .tabla.modo-hacker td {
+            border-color: #ffb6c1;
+            color: #2e8b57;
+        }
+
+        .tabla.modo-hacker tr:nth-child(even) {
+            background-color: #fff0f5;
+        }
+
+        .tabla.modo-hacker tr:hover {
+            background-color: #ffe4e1;
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="fondo-animado"></canvas>
+
+    <header>
+        <div class="contenedor">
+            <h1 class="titulo">🐺🐰🦊🐥 isabella rozo 🐷🐹🐶🐱</h1>
+        </div>
+    </header>
+
+    <div class="conten-principal">
+
+        <div class="conten-imagen">
+            <img src="isabella.png" alt="isabella rozo">
+        </div>
+
+        <div class="conten-parrafo">
+
+            <p class="parrafo">
+                Hola, soy isabella rozo, estudiante del liceo santa bernardita, me gusta escuchar musica como stray kids y este es mi horario:
+            </p>
+
+            <div class="botones_1">
+                <button class="boton_1" id="btn-toggle">Botón 1</button>
+                <button class="boton_1" id="btn-color">Botón 2</button>
+                <a href="Registro.html"><button class="boton_1">Botón 3</button></a>
+            </div>
+
+            <!-- HORARIO -->
+            <div class="horario" id="horario">
+
+                <h1 class="h-titulo">Horario</h1>
+
+                <table class="tabla" id="tabla-clases">
+                    <tr>
+                        <th>Día</th>
+                        <th>Horario</th>
+                        <th>1</th>
+                        <th>2</th>
+                        <th>3</th>
+                        <th>4</th>
+                        <th>5</th>
+                        <th>6</th>
+                        <th>7</th>
+                    </tr>
+                    <tr>
+                        <td>Lunes</td>
+                        <td>6:50 am - 2:10 pm</td>
+                        <td>Biología</td>
+                        <td>Educación Física</td>
+                        <td>Español</td>
+                        <td>Francés</td>
+                        <td>Biología</td>
+                        <td>Educación Física</td>
+                        <td>English</td>
+                    </tr>
+                    <tr>
+                        <td>Martes</td>
+                        <td>6:50 am - 2:10 pm</td>
+                        <td>Matemáticas</td>
+                        <td>Sociales</td>
+                        <td>Sociales</td>
+                        <td>Español</td>
+                        <td>Matemáticas</td>
+                        <td>English</td>
+                        <td>Sociales</td>
+                    </tr>
+                    <tr>
+                        <td>Miércoles</td>
+                        <td>6:50 am - 2:10 pm</td>
+                        <td>Español</td>
+                        <td>Filosofía</td>
+                        <td>Matemáticas</td>
+                        <td>Informática</td>
+                        <td>English</td>
+                        <td>Francés</td>
+                        <td>Informática</td>
+                    </tr>
+                    <tr>
+                        <td>Jueves</td>
+                        <td>6:50 am - 2:10 pm</td>
+                        <td>Sociales</td>
+                        <td>Matemáticas</td>
+                        <td>Física</td>
+                        <td>English</td>
+                        <td>Sociales</td>
+                        <td>Matemáticas</td>
+                        <td>Química</td>
+                    </tr>
+                    <tr>
+                        <td>Viernes</td>
+                        <td>6:50 am - 2:10 pm</td>
+                        <td>Francés</td>
+                        <td>Matemáticas</td>
+                        <td>Skills</td>
+                        <td>Danzas</td>
+                        <td>Educación Religiosa</td>
+                        <td>Sociales</td>
+                        <td>Biología</td>
+                    </tr>
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        const horario = document.getElementById('horario');
+        const btn = document.getElementById('btn-toggle');
+
+        horario.style.display = 'none';
+
+        btn.addEventListener('click', () => {
+            horario.style.display = horario.style.display === 'none' ? 'block' : 'none';
+        });
+
+        const botonColor = document.getElementById('btn-color');
+        const miTabla = document.getElementById('tabla-clases');
+
+        botonColor.addEventListener('click', () => {
+            miTabla.classList.toggle('modo-hacker');
+        });
+    </script>
+
+    <script>
+        // ===== FONDO ANIMADO: SKZOO y estrellas subiendo =====
+        const lienzo = document.getElementById('fondo-animado');
+        const ctxF = lienzo.getContext('2d');
+        const emojisSKZ = ['🐺', '🐰', '🦊', '🐥', '🐷', '🐹', '🐶', '🐱'];
+
+        function redimensionar() {
+            lienzo.width = window.innerWidth;
+            lienzo.height = window.innerHeight;
+        }
+        redimensionar();
+        window.addEventListener('resize', redimensionar);
+
+        const estrellas = [];
+        for (let i = 0; i < 90; i++) {
+            estrellas.push({
+                x: Math.random() * window.innerWidth,
+                y: Math.random() * window.innerHeight,
+                tam: 1 + Math.random() * 2.6,
+                vel: 0.1 + Math.random() * 0.4,
+                fase: Math.random() * 6.28,
+                color: ['#ffd700', '#ffb6c1', '#c8a2ff', '#ffffff'][Math.floor(Math.random() * 4)]
+            });
+        }
+
+        const elementos = [];
+        for (let i = 0; i < 14; i++) {
+            elementos.push({
+                emoji: emojisSKZ[Math.floor(Math.random() * emojisSKZ.length)],
+                x: Math.random() * window.innerWidth,
+                y: Math.random() * window.innerHeight,
+                vel: 0.25 + Math.random() * 0.85,
+                tam: 20 + Math.random() * 32,
+                wobble: Math.random() * 6.28,
+                wobbleVel: 0.01 + Math.random() * 0.03,
+                opacidad: 0.35 + Math.random() * 0.55
+            });
+        }
+
+        function animar() {
+            ctxF.clearRect(0, 0, lienzo.width, lienzo.height);
+
+            for (const s of estrellas) {
+                s.y -= s.vel;
+                if (s.y < -12) {
+                    s.y = lienzo.height + 12;
+                    s.x = Math.random() * lienzo.width;
+                }
+                s.fase += 0.05;
+                ctxF.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(s.fase));
+                ctxF.fillStyle = s.color;
+                ctxF.beginPath();
+                ctxF.arc(s.x, s.y, s.tam, 0, Math.PI * 2);
+                ctxF.fill();
+            }
+
+            for (const e of elementos) {
+                e.y -= e.vel;
+                e.wobble += e.wobbleVel;
+                if (e.y < -90) {
+                    e.x = Math.random() * lienzo.width;
+                    e.y = lienzo.height + 90;
+                    e.emoji = emojisSKZ[Math.floor(Math.random() * emojisSKZ.length)];
+                }
+                ctxF.globalAlpha = e.opacidad;
+                ctxF.font = e.tam + 'px "Segoe UI Emoji"';
+                ctxF.textAlign = 'center';
+                ctxF.textBaseline = 'middle';
+                ctxF.fillText(e.emoji, e.x + Math.sin(e.wobble) * 14, e.y);
+            }
+
+            ctxF.globalAlpha = 1;
+            requestAnimationFrame(animar);
+        }
+        animar();
+    </script>
+
+</body>
+</html>
