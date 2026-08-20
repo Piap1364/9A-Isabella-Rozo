@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SKZOO Adventure 🎮</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(180deg, #1e1b4b 0%, #4c1d95 45%, #a21caf 80%, #fb7185 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #ffd93d;
+            font-size: 1.9em;
+            margin-bottom: 12px;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+        }
+
+        p {
+            color: #555;
+            font-size: 1.05em;
+            margin-bottom: 12px;
+        }
+
+        .contenedor-juego {
+            position: relative;
+            width: 860px;
+            max-width: 100%;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            background: #cfe8ff;
+            border-radius: 20px;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.45);
+            border: 4px solid #ffd93d;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.94);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 20px;
+            text-align: center;
+            z-index: 5;
+        }
+
+        .oculto {
+            display: none !important;
+        }
+
+        .boton {
+            background: linear-gradient(135deg, #ff9a3d, #ff4d6d);
+            color: #fff;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1.05em;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            margin: 4px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .boton:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 77, 109, 0.5);
+        }
+
+        .personajes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            max-width: 620px;
+        }
+
+        .personaje {
+            width: 120px;
+            padding: 10px 6px;
+            border: 3px solid #ff9a3d;
+            border-radius: 15px;
+            background: #fff;
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .personaje:hover {
+            transform: translateY(-2px);
+            border-color: #ff4d6d;
+        }
+
+        .personaje.usado {
+            opacity: 0.35;
+            pointer-events: none;
+        }
+
+        .personaje .emoji-grande {
+            font-size: 42px;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .personaje .nombre {
+            color: #333;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .turno {
+            color: #ff4d6d;
+            font-weight: 700;
+            font-size: 1.1em;
+        }
+
+        .instrucciones {
+            font-size: 0.85em;
+            color: #444;
+            background: #fff3e0;
+            border: 2px solid #ffd93d;
+            border-radius: 12px;
+            padding: 12px 16px;
+            max-width: 660px;
+            line-height: 1.7;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-juego">
+        <canvas id="juego" width="860" height="620"></canvas>
+
+        <!-- MENÚ INICIAL -->
+        <div class="overlay" id="ov-menu">
+            <h1>🎮 SKZOO Adventure 🎮</h1>
+            <p>¡Ayuda a los SKZOO a recoger pudines 🍮 y estrellas ⭐!</p>
+            <p>¿Cuántos jugadores van a jugar?</p>
+            <div>
+                <button class="boton" data-jugadores="1">1 Jugador</button>
+                <button class="boton" data-jugadores="2">2 Jugadores</button>
+            </div>
+            <p class="instrucciones">
+                🕹️ <b>Jugador 1:</b> Flechas para moverte, <b>ESPACIO</b> para saltar (doble salto), <b>X</b> para disparar ⭐, <b>SHIFT</b> para dash 💨.<br>
+                🕹️ <b>Jugador 2:</b> <b>A/D</b> moverte, <b>Q/W</b> saltar (doble salto), <b>C</b> disparar, <b>V</b> dash.<br>
+                ⬇️ <b>Flecha abajo / S:</b> caer rápido o atravesar plataformas.<br>
+                💥 ¡Salta encima de los enemigos o dispárales para derrotarlos!
+            </p>
+        </div>
+
+        <!-- SELECCIÓN DE PERSONAJE -->
+        <div class="overlay oculto" id="ov-personaje">
+            <h1>🌸 Elige tu SKZOO 🌸</h1>
+            <p class="turno" id="turno">Jugador 1, elige tu personaje</p>
+            <div class="personajes" id="personajes"></div>
+            <button class="boton" id="btn-volver">← Volver</button>
+        </div>
+
+        <!-- NIVEL SUPERADO / PERDISTE / VICTORIA -->
+        <div class="overlay oculto" id="ov-nivel">
+            <h1 id="ov-titulo"></h1>
+            <p id="ov-texto"></p>
+            <div id="ov-botones"></div>
+        </div>
+    </div>
+
+    <script>
+        // ====================== UTILIDADES ======================
+        const $ = (id) => document.getElementById(id);
+        const canvas = $('juego');
+        const ctx = canvas.getContext('2d');
+
+        function mulberry32(a) {
+            return function() {
+                a |= 0;
+                a = (a + 0x6D2B79F5) | 0;
+                let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        function sonido(freq, dur, tipo, vol) {
+            try {
+                if (!window.audioCtx) {
+                    window.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                const ctxA = window.audioCtx;
+                if (ctxA.state === 'suspended') ctxA.resume();
+                const o = ctxA.createOscillator();
+                const g = ctxA.createGain();
+                o.type = tipo || 'sine';
+                o.frequency.value = freq;
+                g.gain.setValueAtTime(vol || 0.12, ctxA.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, ctxA.currentTime + (dur || 0.15));
+                o.connect(g);
+                g.connect(ctxA.destination);
+                o.start();
+                o.stop(ctxA.currentTime + (dur || 0.15));
+            } catch (e) {}
+        }
+
+        // ====================== PERSONAJES SKZOO ======================
+        const PERSONAJES = [
+            { emoji: '🐺', nombre: 'Wolf Chan' },
+            { emoji: '🐰', nombre: 'Leebit' },
+            { emoji: '🐷', nombre: 'Dwaekki' },
+            { emoji: '🦊', nombre: 'Jiniret' },
+            { emoji: '🐹', nombre: 'Quokka' },
+            { emoji: '🐥', nombre: 'Bbokari' },
+            { emoji: '🐶', nombre: 'PuppyM' },
+            { emoji: '🐱', nombre: 'Foxi.Ny' }
+        ];
+
+        // ====================== ESTADO ======================
+        const SUELO = 500;
+        const GRAVEDAD = 0.6;
+        const VEL = 4.4;
+        const SALTO = -13.8;
+        const DOBLE_SALTO = -11.2;
+        const MAX_CAIDA = 12;
+
+        let estado = 'menu';
+        let modoJugadores = 1;
+        let jugadores = [];
+        let jugadorActual = 0;
+        let personajesUsados = [];
+        let nivel = 1;
+        let vidas = 3;
+        let recogidos = 0;
+        let totalItems = 0;
+        let derrotados = 0;
+        let nivelDatos = null;
+        let teclas = {};
+        let tiempo = 0;
+        let proyectiles = [];
+        let particulas = [];
+
+        // ====================== MENÚ / PERSONAJES (DOM) ======================
+        const ovMenu = $('ov-menu');
+        const ovPersonaje = $('ov-personaje');
+        const ovNivel = $('ov-nivel');
+
+        document.querySelectorAll('[data-jugadores]').forEach(boton => {
+            boton.addEventListener('click', () => {
+                modoJugadores = parseInt(boton.dataset.jugadores);
+                jugadores = new Array(modoJugadores).fill(null);
+                jugadorActual = 0;
+                personajesUsados = [];
+                construirCuadricula();
+                $('turno').textContent = 'Jugador 1, elige tu SKZOO 🌸';
+                ovMenu.classList.add('oculto');
+                ovPersonaje.classList.remove('oculto');
+            });
+        });
+
+        function construirCuadricula() {
+            const contenedor = $('personajes');
+            contenedor.innerHTML = '';
+            PERSONAJES.forEach((p, i) => {
+                const tarjeta = document.createElement('div');
+                tarjeta.className = 'personaje';
+                tarjeta.innerHTML = '<span class="emoji-grande">' + p.emoji + '</span><span class="nombre">' + p.nombre + '</span>';
+                tarjeta.addEventListener('click', () => elegirPersonaje(i, tarjeta));
+                contenedor.appendChild(tarjeta);
+            });
+        }
+
+        function elegirPersonaje(indice, tarjeta) {
+            if (personajesUsados.includes(indice)) return;
+            personajesUsados.push(indice);
+            tarjeta.classList.add('usado');
+            jugadores[jugadorActual] = {
+                x: 0, y: 0, w: 34, h: 40, vx: 0, vy: 0, onGround: false, inmune: 0,
+                facing: 1, puedeDoble: true, dropT: 0, dashT: 0, dashCd: 0, cdTiro: 0,
+                emoji: PERSONAJES[indice].emoji
+            };
+            jugadorActual++;
+            if (jugadorActual >= modoJugadores) {
+                ovPersonaje.classList.add('oculto');
+                iniciarPartida();
+            } else {
+                $('turno').textContent = 'Jugador 2, elige tu SKZOO 🌸';
+            }
+        }
+
+        $('btn-volver').addEventListener('click', () => {
+            ovPersonaje.classList.add('oculto');
+            ovMenu.classList.remove('oculto');
+        });
+
+        // ====================== PARTIDA ======================
+        function iniciarPartida() {
+            nivel = 1;
+            vidas = 3;
+            iniciarNivel();
+            mostrarOverlayNivel('🌸 Nivel ' + nivel + ' 🌸',
+                'Consigue todos los pudines 🍮 y estrellas ⭐ sin perder tus vidas 💖',
+                '¡Empezar!', empezarNivel, false);
+        }
+
+        function iniciarNivel() {
+            nivelDatos = generarNivel(nivel);
+            totalItems = nivelDatos.pudines.length + nivelDatos.estrellas.length;
+            recogidos = 0;
+            derrotados = 0;
+            vidas = 3;
+            proyectiles = [];
+            particulas = [];
+            colocarJugadores();
+        }
+
+        function colocarJugadores() {
+            jugadores[0].x = 50;
+            jugadores[0].y = SUELO - 40;
+            jugadores[0].vx = 0;
+            jugadores[0].vy = 0;
+            jugadores[0].onGround = false;
+            jugadores[0].inmune = 0;
+            jugadores[0].facing = 1;
+            jugadores[0].dropT = 0;
+            jugadores[0].dashT = 0;
+            jugadores[0].dashCd = 0;
+            jugadores[0].cdTiro = 0;
+            if (modoJugadores === 2) {
+                jugadores[1].x = 90;
+                jugadores[1].y = SUELO - 40;
+                jugadores[1].vx = 0;
+                jugadores[1].vy = 0;
+                jugadores[1].onGround = false;
+                jugadores[1].inmune = 0;
+                jugadores[1].facing = 1;
+                jugadores[1].dropT = 0;
+                jugadores[1].dashT = 0;
+                jugadores[1].dashCd = 0;
+                jugadores[1].cdTiro = 0;
+            }
+        }
+
+        function empezarNivel() {
+            ovNivel.classList.add('oculto');
+            estado = 'jugando';
+        }
+
+        function mostrarOverlayNivel(titulo, texto, etiquetaBoton, accion, mostrarMenu) {
+            $('ov-titulo').textContent = titulo;
+            $('ov-texto').textContent = texto;
+            const zona = $('ov-botones');
+            zona.innerHTML = '';
+            const boton = document.createElement('button');
+            boton.className = 'boton';
+            boton.textContent = etiquetaBoton;
+            boton.addEventListener('click', accion);
+            zona.appendChild(boton);
+            if (mostrarMenu) {
+                const aMenu = document.createElement('a');
+                aMenu.className = 'boton';
+                aMenu.textContent = 'Menú';
+                aMenu.href = 'menu.html';
+                zona.appendChild(aMenu);
+            }
+            ovNivel.classList.remove('oculto');
+            estado = 'pausa';
+        }
+
+        function nivelSuperado() {
+            sonido(880, 0.3, 'sine', 0.15);
+            if (nivel >= 30) {
+                mostrarOverlayNivel('🏆 ¡GANASTE! 🏆',
+                    '¡Completaste los 30 niveles con los SKZOO! 💖',
+                    'Jugar de nuevo', volverAlInicio, true);
+            } else {
+                mostrarOverlayNivel('🎉 ¡Nivel ' + nivel + ' superado! 🎉',
+                    'Tus vidas se reinician 💖 Prepárate para el nivel ' + (nivel + 1),
+                    'Siguiente nivel', siguienteNivel, true);
+            }
+        }
+
+        function siguienteNivel() {
+            nivel++;
+            iniciarNivel();
+            mostrarOverlayNivel('🌸 Nivel ' + nivel + ' 🌸',
+                'Consigue los 🍮 y ⭐. ¡Salta o dispara a los enemigos!',
+                '¡Empezar!', empezarNivel, false);
+        }
+
+        function perderJuego() {
+            sonido(180, 0.5, 'square', 0.12);
+            mostrarOverlayNivel('💔 ¡Perdiste! 💔',
+                'Se acabaron tus vidas en el nivel ' + nivel,
+                'Reintentar nivel', reintentarNivel, true);
+        }
+
+        function reintentarNivel() {
+            iniciarNivel();
+            mostrarOverlayNivel('🌸 Nivel ' + nivel + ' 🌸',
+                'Consigue todos los pudines 🍮 y estrellas ⭐',
+                '¡Empezar!', empezarNivel, false);
+        }
+
+        function volverAlInicio() {
+            ovNivel.classList.add('oculto');
+            ovMenu.classList.remove('oculto');
+            estado = 'menu';
+            jugadores = [];
+            proyectiles = [];
+            particulas = [];
+        }
+
+        // ====================== GENERADOR DE NIVELES ======================
+        const COLORES_PLAT = ['#ff6b9d', '#7b61ff', '#00c2a8', '#ff9f43', '#38bdf8', '#f472b6', '#a78bfa'];
+        const COLORES_ENEMIGO = ['#ff4d6d', '#ff9f1c', '#00b4d8', '#9b5de5', '#00f5d4', '#f15bb5', '#fee440'];
+
+        function generarNivel(n) {
+            const rng = mulberry32(n * 7919 + 17);
+            const ancho = Math.min(2600 + n * 140, 6000);
+            const plat = [{ x: 0, y: SUELO, w: ancho, h: 120, color: '#3ecf6e' }];
+
+            const nPlat = Math.min(4 + Math.floor(n / 1.5), 11);
+            let intentos = 0;
+            while (plat.length - 1 < nPlat && intentos < 400) {
+                intentos++;
+                const w = 90 + rng() * 120;
+                const x = 150 + rng() * (ancho - w - 300);
+                const y = SUELO - 35 - rng() * 255;
+                let ok = true;
+                for (const p of plat) {
+                    if (x < p.x + p.w + 90 && x + w + 90 > p.x && y < p.y + 45 && y + 18 > p.y - 45) {
+                        ok = false;
+                        break;
+                    }
+                }
+                if (ok) plat.push({ x, y, w, h: 18 });
+            }
+
+            plat.forEach((p, i) => {
+                if (p.h < 50) p.color = COLORES_PLAT[(n * 3 + i) % COLORES_PLAT.length];
+            });
+
+            const nivel = { ancho, plat, pudines: [], estrellas: [], enemigos: [] };
+
+            const nPud = 2 + (n % 2);
+            for (let i = 0; i < nPud; i++) {
+                const p = plat[Math.floor(rng() * plat.length)];
+                const x = p.x + 20 + rng() * Math.max(p.w - 60, 1);
+                nivel.pudines.push({ x: x, y: p.y - 24, w: 22, h: 22, cogido: false });
+            }
+
+            const nEst = 2 + (n % 2);
+            for (let i = 0; i < nEst; i++) {
+                let p;
+                if (i === 0) {
+                    const altas = plat.slice(1).filter(p2 => p2.y < SUELO - 90);
+                    p = altas.length ? altas[Math.floor(rng() * altas.length)] : plat[0];
+                } else if (i === 1) {
+                    p = plat[plat.length - 1];
+                } else {
+                    p = plat[Math.floor(rng() * plat.length)];
+                }
+                const x = p.x + 20 + rng() * Math.max(p.w - 60, 1);
+                nivel.estrellas.push({ x: x, y: p.y - 26, w: 22, h: 22, cogido: false });
+            }
+
+            const nEnem = Math.min(2 + Math.floor(n / 2), 8);
+            for (let i = 0; i < nEnem; i++) {
+                const color = COLORES_ENEMIGO[(n * 7 + i * 3) % COLORES_ENEMIGO.length];
+                const disponibles = [0];
+                if (n >= 2) disponibles.push(1);
+                if (n >= 3) disponibles.push(2);
+                if (n >= 4) disponibles.push(3);
+                if (n >= 6) disponibles.push(4);
+                const tipo = disponibles[Math.floor(rng() * disponibles.length)];
+                const velBase = 1 + n * 0.05;
+                const enemigo = {
+                    tipo: tipo, x: 0, y: 0, w: 34, h: 30, vx: 0, vy: 0,
+                    minX: 200, maxX: ancho - 100, minY: 60, maxY: SUELO - 30,
+                    baseY: SUELO - 30, amp: 30, fase: rng() * 6.28, color: color, muerto: false
+                };
+
+                if (tipo === 1) {
+                    enemigo.x = 300 + rng() * Math.max(ancho - 600, 100);
+                    enemigo.vx = (0.8 + rng() * 0.8) * (rng() < 0.5 ? -1 : 1);
+                    enemigo.minX = 200;
+                    enemigo.maxX = ancho - 200;
+                    enemigo.baseY = SUELO - 90 - rng() * 180;
+                    enemigo.amp = 25 + rng() * 40;
+                } else if (tipo === 2) {
+                    const anchas = plat.slice(1).filter(p3 => p3.w >= 120);
+                    const p2 = anchas.length ? anchas[Math.floor(rng() * anchas.length)] : plat[0];
+                    enemigo.x = p2.x + 10;
+                    enemigo.vx = (0.8 + rng() * 0.5) * (rng() < 0.5 ? -1 : 1);
+                    enemigo.minX = p2.x + 10;
+                    enemigo.maxX = p2.x + p2.w - 44;
+                    enemigo.baseY = p2.y - 30;
+                    enemigo.y = p2.y - 30;
+                    enemigo.amp = 30 + rng() * 25;
+                } else if (tipo === 3) {
+                    enemigo.x = 250 + rng() * Math.max(ancho - 500, 50);
+                    enemigo.y = SUELO - 180 - rng() * 120;
+                    enemigo.vx = (1.2 + rng() * 0.8) * (rng() < 0.5 ? -1 : 1);
+                    enemigo.vy = (0.8 + rng() * 0.6) * (rng() < 0.5 ? -1 : 1);
+                    enemigo.minX = 150;
+                    enemigo.maxX = ancho - 150;
+                    enemigo.minY = 60;
+                    enemigo.maxY = SUELO - 40;
+                } else if (tipo === 4) {
+                    enemigo.x = 300 + rng() * Math.max(ancho - 600, 100);
+                    enemigo.y = SUELO - 150 - rng() * 120;
+                    enemigo.vx = 1.2 + n * 0.06;
+                    enemigo.baseY = enemigo.y;
+                    enemigo.amp = 40;
+                } else {
+                    const anchas = plat.slice(1).filter(p3 => p3.w >= 130);
+                    if (i % 3 === 1 && anchas.length) {
+                        const p2 = anchas[Math.floor(rng() * anchas.length)];
+                        enemigo.x = p2.x + 10;
+                        enemigo.minX = p2.x + 10;
+                        enemigo.maxX = p2.x + p2.w - 44;
+                        enemigo.baseY = p2.y - 30;
+                        enemigo.y = p2.y - 30;
+                    } else {
+                        enemigo.x = 250 + rng() * Math.max(ancho - 500, 50);
+                        const largo = 120 + rng() * 180;
+                        enemigo.maxX = Math.min(enemigo.x + largo, ancho - 100);
+                        enemigo.baseY = SUELO - 30;
+                        enemigo.y = SUELO - 30;
+                    }
+                    enemigo.vx = velBase * (rng() < 0.5 ? -1 : 1);
+                }
+                nivel.enemigos.push(enemigo);
+            }
+
+            return nivel;
+        }
+
+        // ====================== TECLADO ======================
+        window.addEventListener('keydown', (e) => {
+            teclas[e.code] = true;
+            if (estado === 'jugando') {
+                const lista = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyX', 'KeyC', 'ShiftLeft', 'ShiftRight', 'KeyV'];
+                if (lista.includes(e.code)) e.preventDefault();
+                if (!e.repeat) {
+                    if (e.code === 'Space' || e.code === 'ArrowUp' || (modoJugadores === 1 && e.code === 'KeyQ')) saltar(0);
+                    else if (e.code === 'KeyQ' || e.code === 'KeyW') saltar(1);
+                    if (e.code === 'KeyX') disparar(0);
+                    else if (e.code === 'KeyC') disparar(1);
+                    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') dash(0);
+                    else if (e.code === 'KeyV') dash(1);
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            teclas[e.code] = false;
+        });
+
+        function saltar(i) {
+            const s = jugadores[i];
+            if (!s) return;
+            if (s.onGround) {
+                s.vy = SALTO;
+                s.onGround = false;
+                s.puedeDoble = true;
+                sonido(500, 0.08, 'triangle', 0.08);
+                crearParticulas(s.x + s.w / 2, s.y + s.h, '#ffffff', 6);
+            } else if (s.puedeDoble) {
+                s.vy = DOBLE_SALTO;
+                s.puedeDoble = false;
+                sonido(700, 0.1, 'triangle', 0.08);
+                crearParticulas(s.x + s.w / 2, s.y + s.h / 2, '#ffd93d', 12);
+            }
+        }
+
+        function disparar(i) {
+            const s = jugadores[i];
+            if (!s || s.cdTiro > 0) return;
+            s.cdTiro = 20;
+            const dir = s.facing || 1;
+            proyectiles.push({ x: s.x + s.w / 2 - 7, y: s.y + s.h / 2 - 7, w: 14, h: 14, vx: dir * 9, vida: 80 });
+            sonido(900, 0.07, 'triangle', 0.1);
+        }
+
+        function dash(i) {
+            const s = jugadores[i];
+            if (!s || s.dashCd > 0) return;
+            const dir = s.facing || 1;
+            s.dashT = 12;
+            s.dashCd = 60;
+            s.vx = dir * 13;
+            s.inmune = Math.max(s.inmune, 14);
+            sonido(300, 0.15, 'sawtooth', 0.08);
+            crearParticulas(s.x + s.w / 2, s.y + s.h / 2, '#38bdf8', 14);
+        }
+
+        // ====================== PARTÍCULAS ======================
+        function crearParticulas(x, y, color, n) {
+            for (let i = 0; i < n; i++) {
+                particulas.push({
+                    x: x, y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6 - 2,
+                    vida: 28 + Math.random() * 22,
+                    color: color,
+                    tam: 3 + Math.random() * 4
+                });
+            }
+        }
+
+        function actualizarParticulas() {
+            for (const p of particulas) {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.15;
+                p.vida--;
+            }
+            particulas = particulas.filter(p => p.vida > 0);
+        }
+
+        // ====================== FÍSICA ======================
+        function moverJugador(s, i) {
+            const abajo = i === 0 ? teclas.ArrowDown : teclas.KeyS;
+            s.vy += GRAVEDAD;
+            if (abajo) s.vy += 0.6;
+            if (s.vy > MAX_CAIDA) s.vy = MAX_CAIDA;
+
+            if (abajo && s.onGround && s.dropT === 0) s.dropT = 6;
+            if (s.dropT > 0) s.dropT--;
+
+            s.x += s.vx;
+            for (const p of nivelDatos.plat) {
+                if (colisiona(s, p)) {
+                    if (s.vx > 0) s.x = p.x - s.w;
+                    else if (s.vx < 0) s.x = p.x + p.w;
+                    s.vx = 0;
+                }
+            }
+
+            s.y += s.vy;
+            s.onGround = false;
+            for (const p of nivelDatos.plat) {
+                if (colisiona(s, p)) {
+                    if (s.vy > 0) {
+                        if (s.dropT > 0 && p.h < 50) continue;
+                        s.y = p.y - s.h;
+                        s.vy = 0;
+                        s.onGround = true;
+                        s.puedeDoble = true;
+                    } else if (s.vy < 0) {
+                        s.y = p.y + p.h;
+                        s.vy = 0;
+                    }
+                }
+            }
+
+            s.x = Math.max(0, Math.min(s.x, nivelDatos.ancho - s.w));
+            s.y = Math.max(-60, s.y);
+            if (s.y > canvas.height + 100) {
+                vidas = 0;
+            }
+            if (s.inmune > 0) s.inmune--;
+        }
+
+        function colisiona(a, b) {
+            return a.x < b.x + b.w && a.x + a.w > b.x &&
+                a.y < b.y + b.h && a.y + a.h > b.y;
+        }
+
+        function actualizarEnemigos() {
+            for (const e of nivelDatos.enemigos) {
+                if (e.muerto) continue;
+                if (e.tipo === 1) {
+                    e.x += e.vx;
+                    if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+                    if (e.x + e.w > e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+                    e.y = e.baseY + Math.sin(tiempo * 0.05 + e.fase) * e.amp;
+                } else if (e.tipo === 2) {
+                    e.x += e.vx;
+                    if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+                    if (e.x + e.w > e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+                    e.y = e.baseY - Math.abs(Math.sin(tiempo * 0.07 + e.fase)) * e.amp;
+                } else if (e.tipo === 3) {
+                    e.x += e.vx;
+                    e.y += e.vy;
+                    if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+                    if (e.x + e.w > e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+                    if (e.y < e.minY) { e.y = e.minY; e.vy = Math.abs(e.vy); }
+                    if (e.y + e.h > e.maxY) { e.y = e.maxY - e.h; e.vy = -Math.abs(e.vy); }
+                } else if (e.tipo === 4) {
+                    let mejor = jugadores[0];
+                    let dist = Infinity;
+                    for (const j of jugadores) {
+                        if (!j) continue;
+                        const d = Math.abs((j.x + j.w / 2) - (e.x + e.w / 2));
+                        if (d < dist) { dist = d; mejor = j; }
+                    }
+                    if (mejor) {
+                        const dx = (mejor.x + mejor.w / 2) - (e.x + e.w / 2);
+                        e.x += Math.sign(dx) * e.vx;
+                        e.y += ((mejor.y + mejor.h / 2) - (e.y + e.h / 2)) * 0.04;
+                    }
+                    e.x = Math.max(0, Math.min(e.x, nivelDatos.ancho - e.w));
+                    e.y = Math.max(30, Math.min(e.y, SUELO - 30));
+                } else {
+                    e.x += e.vx;
+                    if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+                    if (e.x + e.w > e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+                }
+            }
+        }
+
+        function actualizarProyectiles() {
+            for (const pr of proyectiles) {
+                if (pr.vida <= 0) continue;
+                pr.x += pr.vx;
+                pr.vida--;
+                for (const e of nivelDatos.enemigos) {
+                    if (e.muerto) continue;
+                    if (colisiona(pr, e)) {
+                        derrotarEnemigo(e);
+                        pr.vida = 0;
+                        sonido(750, 0.08, 'square', 0.1);
+                        break;
+                    }
+                }
+            }
+            proyectiles = proyectiles.filter(pr => pr.vida > 0 && pr.x > -40 && pr.x < nivelDatos.ancho + 40);
+        }
+
+        function derrotarEnemigo(e) {
+            e.muerto = true;
+            derrotados++;
+            crearParticulas(e.x + e.w / 2, e.y + e.h / 2, e.color, 16);
+        }
+
+        // ====================== LOGICA DE NIVEL ======================
+        function revisarChoques() {
+            for (const j of jugadores) {
+                if (!j || j.inmune > 0) continue;
+                for (const e of nivelDatos.enemigos) {
+                    if (e.muerto) continue;
+                    if (colisiona(j, e)) {
+                        const pisando = j.vy > 0 && (j.y + j.h) < e.y + e.h * 0.65;
+                        if (pisando) {
+                            derrotarEnemigo(e);
+                            j.vy = -8.5;
+                            sonido(600, 0.1, 'triangle', 0.1);
+                        } else {
+                            vidas--;
+                            j.inmune = 90;
+                            j.vy = -8;
+                            const dir = j.x < e.x ? -1 : 1;
+                            j.vx = dir * 5;
+                            sonido(200, 0.2, 'square', 0.12);
+                            if (vidas <= 0) {
+                                perderJuego();
+                                return;
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        function revisarItems() {
+            for (const j of jugadores) {
+                if (!j) continue;
+                for (const item of nivelDatos.pudines) {
+                    if (!item.cogido && colisiona(j, item)) {
+                        item.cogido = true;
+                        recogidos++;
+                        sonido(1100, 0.12, 'sine', 0.1);
+                        crearParticulas(item.x + 11, item.y + 11, '#ffb6c1', 10);
+                    }
+                }
+                for (const item of nivelDatos.estrellas) {
+                    if (!item.cogido && colisiona(j, item)) {
+                        item.cogido = true;
+                        recogidos++;
+                        sonido(1400, 0.12, 'sine', 0.1);
+                        crearParticulas(item.x + 11, item.y + 11, '#ffd93d', 12);
+                    }
+                }
+            }
+            if (recogidos >= totalItems) {
+                estado = 'pausa';
+                nivelSuperado();
+            }
+        }
+
+        // ====================== ACTUALIZAR ======================
+        function actualizar() {
+            tiempo++;
+            const p1 = jugadores[0];
+            if (!p1) return;
+
+            if (p1.dashT > 0) { p1.dashT--; }
+            else { p1.vx = (teclas.ArrowRight ? VEL : 0) - (teclas.ArrowLeft ? VEL : 0); }
+            if (p1.vx !== 0) p1.facing = p1.vx > 0 ? 1 : -1;
+            if (p1.cdTiro > 0) p1.cdTiro--;
+            if (p1.dashCd > 0) p1.dashCd--;
+
+            if (modoJugadores === 2) {
+                const p2 = jugadores[1];
+                if (p2.dashT > 0) { p2.dashT--; }
+                else { p2.vx = (teclas.KeyD ? VEL : 0) - (teclas.KeyA ? VEL : 0); }
+                if (p2.vx !== 0) p2.facing = p2.vx > 0 ? 1 : -1;
+                if (p2.cdTiro > 0) p2.cdTiro--;
+                if (p2.dashCd > 0) p2.dashCd--;
+                moverJugador(p2, 1);
+            }
+            moverJugador(p1, 0);
+            actualizarProyectiles();
+            actualizarEnemigos();
+            actualizarParticulas();
+            revisarChoques();
+            if (vidas <= 0) return;
+            revisarItems();
+        }
+
+        // ====================== DIBUJAR ======================
+        function camara() {
+            const p1 = jugadores[0];
+            let medioX = p1.x + p1.w / 2;
+            if (modoJugadores === 2) {
+                const p2 = jugadores[1];
+                medioX = (p1.x + p2.x) / 2;
+            }
+            const max = Math.max(nivelDatos.ancho - 860, 0);
+            return Math.max(0, Math.min(medioX - 430, max));
+        }
+
+        function dibujarFondo(camX) {
+            const grad = ctx.createLinearGradient(0, 0, 0, 620);
+            grad.addColorStop(0, '#3b1d5e');
+            grad.addColorStop(0.35, '#c026d3');
+            grad.addColorStop(0.65, '#fb7185');
+            grad.addColorStop(1, '#fed7aa');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 860, 620);
+
+            ctx.fillStyle = 'rgba(255,225,120,0.25)';
+            ctx.beginPath();
+            ctx.arc(740, 90, 62, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,225,120,0.95)';
+            ctx.beginPath();
+            ctx.arc(740, 90, 40, 0, Math.PI * 2);
+            ctx.fill();
+
+            for (let i = 0; i < 26; i++) {
+                const sx = ((i * 173 - camX * 0.15) % 1900 + 1900) % 1900 - 100;
+                const sy = 18 + (i % 9) * 26;
+                const tw = 0.5 + 0.5 * Math.sin(tiempo * 0.06 + i * 1.7);
+                ctx.fillStyle = 'rgba(255,255,255,' + (0.25 + tw * 0.75).toFixed(2) + ')';
+                ctx.beginPath();
+                ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const nubes = ['rgba(255,182,193,0.75)', 'rgba(216,180,254,0.75)', 'rgba(255,240,180,0.75)'];
+            for (let i = 0; i < 9; i++) {
+                const cx = ((i * 420 - camX * 0.3) % 2000 + 2000) % 2000 - 130;
+                const cy = 80 + (i % 3) * 58;
+                ctx.fillStyle = nubes[i % nubes.length];
+                ctx.beginPath();
+                ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+                ctx.arc(cx + 24, cy - 8, 17, 0, Math.PI * 2);
+                ctx.arc(cx - 24, cy - 8, 17, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const colinas = ['#ff7eb3', '#a18cd1', '#7bdff2'];
+            for (let h = 0; h < colinas.length; h++) {
+                ctx.fillStyle = colinas[h];
+                ctx.beginPath();
+                ctx.moveTo(0, 620);
+                for (let x = 0; x <= 860; x += 8) {
+                    const y = 430 - h * 34 - 42 * Math.sin((x + camX * (0.08 + h * 0.05)) * 0.014 + h * 3);
+                    ctx.lineTo(x, y);
+                }
+                ctx.lineTo(860, 620);
+                ctx.fill();
+            }
+        }
+
+        function dibujarPlataformas(camX) {
+            for (const p of nivelDatos.plat) {
+                const x = p.x - camX;
+                if (x + p.w < -10 || x > 870) continue;
+                const esSuelo = p.h > 50;
+                if (esSuelo) {
+                    const grad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+                    grad.addColorStop(0, '#8a5a44');
+                    grad.addColorStop(1, '#5d3a2b');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(x, p.y, p.w, p.h);
+                    ctx.fillStyle = '#3ecf6e';
+                    ctx.fillRect(x, p.y, p.w, 14);
+                    ctx.fillStyle = '#8ef0a8';
+                    ctx.fillRect(x, p.y, p.w, 6);
+                    const flores = ['#ff6b9d', '#ffd93d', '#c77dff', '#4cc9f0'];
+                    for (let i = 0; i < p.w; i += 90) {
+                        const fx = x + ((i + Math.floor(p.x / 90) * 37) % 90);
+                        ctx.fillStyle = flores[Math.floor((p.x + i) / 90) % 4];
+                        ctx.beginPath();
+                        ctx.arc(fx + 30, p.y + 7, 3.2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                } else {
+                    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+                    ctx.beginPath();
+                    ctx.roundRect(x + 4, p.y + 6, p.w, p.h, 8);
+                    ctx.fill();
+                    ctx.fillStyle = p.color || '#7b61ff';
+                    ctx.beginPath();
+                    ctx.roundRect(x, p.y, p.w, p.h, 8);
+                    ctx.fill();
+                    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+                    ctx.fillRect(x + 6, p.y + 3, p.w - 12, 5);
+                    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                    ctx.beginPath();
+                    ctx.arc(x + p.w - 10, p.y + 6, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        function dibujarItems(camX) {
+            for (const item of nivelDatos.pudines) {
+                if (item.cogido) continue;
+                const x = item.x - camX;
+                const y = item.y + Math.sin(tiempo * 0.08 + item.x) * 3;
+                ctx.fillStyle = 'rgba(255,182,193,0.35)';
+                ctx.beginPath();
+                ctx.arc(x + 11, y + 11, 17, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.font = '24px "Segoe UI Emoji"';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('🍮', x + 11, y + 11);
+            }
+            for (const item of nivelDatos.estrellas) {
+                if (item.cogido) continue;
+                const x = item.x - camX;
+                const y = item.y + Math.sin(tiempo * 0.1 + item.x) * 4;
+                ctx.fillStyle = 'rgba(255,217,61,0.4)';
+                ctx.beginPath();
+                ctx.arc(x + 11, y + 11, 18, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.font = '24px "Segoe UI Emoji"';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('⭐', x + 11, y + 11);
+            }
+        }
+
+        function dibujarAlien(x, y, color, tipo) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(0,0,0,0.18)';
+            ctx.beginPath();
+            ctx.ellipse(x + 17, y + 32, 17, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.ellipse(x + 17, y + 16, 17, 14, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            ctx.beginPath();
+            ctx.ellipse(x + 17, y + 22, 10, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(x + 10, y + 3);
+            ctx.quadraticCurveTo(x + 8, y - 6, x + 5, y - 10);
+            ctx.moveTo(x + 24, y + 3);
+            ctx.quadraticCurveTo(x + 26, y - 6, x + 29, y - 10);
+            ctx.stroke();
+            ctx.fillStyle = '#ffd93d';
+            ctx.beginPath();
+            ctx.arc(x + 5, y - 10, 4, 0, Math.PI * 2);
+            ctx.arc(x + 29, y - 10, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            const ojoY = tipo === 4 ? 18 : 13;
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(x + 10, y + ojoY, 5.5, 0, Math.PI * 2);
+            ctx.arc(x + 24, y + ojoY, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#222';
+            ctx.beginPath();
+            ctx.arc(x + 11, y + ojoY + 1, 2.8, 0, Math.PI * 2);
+            ctx.arc(x + 25, y + ojoY + 1, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (tipo === 4) {
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(x + 11, y + 25);
+                ctx.lineTo(x + 23, y + 25);
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#ff5d8f';
+                ctx.beginPath();
+                ctx.arc(x + 17, y + 23, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            if (tipo === 1 || tipo === 4) {
+                ctx.fillStyle = 'rgba(255,255,255,0.6)';
+                ctx.beginPath();
+                ctx.moveTo(x + 0, y + 12);
+                ctx.quadraticCurveTo(x - 14, y + 4, x - 6, y - 6);
+                ctx.closePath();
+                ctx.moveTo(x + 34, y + 12);
+                ctx.quadraticCurveTo(x + 48, y + 4, x + 40, y - 6);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function dibujarEnemigos(camX) {
+            for (const e of nivelDatos.enemigos) {
+                if (e.muerto) continue;
+                const escala = 1 + 0.08 * Math.sin(tiempo * 0.1 + e.fase);
+                ctx.save();
+                ctx.translate(e.x + 17 - camX, e.y + 15);
+                ctx.scale(escala, escala);
+                ctx.translate(-(e.x + 17 - camX), -(e.y + 15));
+                dibujarAlien(e.x - camX, e.y, e.color, e.tipo);
+                ctx.restore();
+            }
+        }
+
+        function dibujarProyectiles(camX) {
+            for (const pr of proyectiles) {
+                const x = pr.x - camX;
+                if (x < -20 || x > 880) continue;
+                ctx.fillStyle = 'rgba(255,217,61,0.3)';
+                ctx.beginPath();
+                ctx.arc(x + 7, pr.y + 7, 12, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.save();
+                ctx.fillStyle = '#ffd93d';
+                ctx.beginPath();
+                const rot = tiempo * 0.15;
+                for (let i = 0; i < 5; i++) {
+                    const a = rot + i * (Math.PI * 2 / 5);
+                    const b = a + Math.PI / 5;
+                    ctx.lineTo(x + 7 + Math.cos(a) * 8, pr.y + 7 + Math.sin(a) * 8);
+                    ctx.lineTo(x + 7 + Math.cos(b) * 3.6, pr.y + 7 + Math.sin(b) * 3.6);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function dibujarParticulas(camX) {
+            for (const p of particulas) {
+                ctx.globalAlpha = Math.min(1, p.vida / 20);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x - camX, p.y, p.tam, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        function dibujarJugador(j, camX) {
+            const x = j.x - camX;
+            if (j.inmune > 0 && Math.floor(tiempo / 4) % 2 === 0) return;
+
+            ctx.fillStyle = 'rgba(0,0,0,0.15)';
+            ctx.beginPath();
+            ctx.ellipse(x + j.w / 2, j.y + j.h + 3, 16, 4.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (j.dashT > 0) {
+                ctx.fillStyle = 'rgba(56,189,248,0.55)';
+                ctx.beginPath();
+                ctx.ellipse(x + j.w / 2, j.y + j.h / 2, j.w + 10, j.h + 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.fillStyle = 'rgba(255,255,255,0.3)';
+                ctx.beginPath();
+                ctx.ellipse(x + j.w / 2, j.y + j.h / 2, j.w + 7, j.h + 7, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.font = '34px "Segoe UI Emoji"';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(j.emoji, x + j.w / 2, j.y + j.h / 2);
+        }
+
+        function dibujarHUD() {
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.beginPath();
+            ctx.roundRect(8, 8, 205, 46, 14);
+            ctx.fill();
+
+            ctx.font = '18px "Segoe UI Emoji"';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            for (let i = 0; i < 3; i++) {
+                ctx.fillText(i < vidas ? '❤️' : '🖤', 18 + i * 28, 32);
+            }
+
+            ctx.font = '700 15px "Segoe UI"';
+            ctx.fillStyle = '#fff';
+            ctx.textAlign = 'center';
+            ctx.fillText('Nivel ' + nivel, 115, 32);
+
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.beginPath();
+            ctx.roundRect(647, 8, 205, 46, 14);
+            ctx.fill();
+            ctx.textAlign = 'center';
+            ctx.fillText('🍮⭐ ' + recogidos + '/' + totalItems, 712, 27);
+            ctx.font = '600 13px "Segoe UI"';
+            ctx.fillStyle = '#ffe066';
+            ctx.fillText('💥 Enemigos: ' + derrotados, 712, 45);
+            ctx.textBaseline = 'alphabetic';
+        }
+
+        function dibujar() {
+            if (estado === 'menu' || estado === 'pausa') {
+                if (!nivelDatos) return;
+            }
+            const camX = camara();
+            dibujarFondo(camX);
+            dibujarPlataformas(camX);
+            dibujarItems(camX);
+            dibujarEnemigos(camX);
+            dibujarProyectiles(camX);
+            dibujarParticulas(camX);
+            for (const j of jugadores) {
+                if (j) dibujarJugador(j, camX);
+            }
+            dibujarHUD();
+        }
+
+        // ====================== BUCLE ======================
+        function bucle() {
+            if (estado === 'jugando') {
+                actualizar();
+            }
+            if (nivelDatos) dibujar();
+            requestAnimationFrame(bucle);
+        }
+
+        bucle();
+    </script>
+
+</body>
+</html>
