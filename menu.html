@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Menú - Isabella Rozo</title><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+    font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+    background:linear-gradient(180deg,#1e1b4b 0%,#4c1d95 45%,#a21caf 80%,#fb7185 100%);
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;padding:20px;overflow-x:hidden;
+}
+#fondo-animado{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
+.contenedor{
+    position:relative;z-index:1;background:rgba(255,255,255,.90);
+    backdrop-filter:blur(5px);border-radius:22px;padding:38px;
+    max-width:620px;width:100%;box-shadow:0 12px 45px rgba(0,0,0,.35);
+    text-align:center;border:1px solid rgba(255,255,255,.45)
+}
+h1,.titulo{color:#ffb6c1;font-size:2.1em;margin-bottom:15px;text-shadow:1px 2px 5px rgba(0,0,0,.15)}
+p{color:#666;font-size:1.08em;margin-bottom:20px}
+.boton{
+    background:linear-gradient(135deg,#b8e6b8,#6fcf6f);color:#2d6a4f;
+    border:none;padding:13px 28px;border-radius:25px;font-size:1.05em;
+    font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;
+    margin:5px;transition:transform .25s,box-shadow .25s
+}
+.boton:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(111,207,111,.45)}
+input,textarea{
+    width:100%;padding:12px 15px;border:2px solid #b8e6b8;border-radius:10px;
+    font-size:1em;outline:none;transition:border-color .3s,box-shadow .3s
+}
+input:focus,textarea:focus{border-color:#6fcf6f;box-shadow:0 0 8px rgba(111,207,111,.25)}
+
+.botones{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
+.boton-menu{padding:18px 12px;font-size:1.12em;min-height:68px}
+@media(max-width:520px){.botones{grid-template-columns:1fr}}
+</style></head><body><canvas id="fondo-animado"></canvas>
+<div class="contenedor">
+<h1>💗 Menú de Isabella 💗</h1><p>¡Bienvenida! Elige lo que quieres hacer ✨</p>
+<div class="botones">
+<a class="boton boton-menu" href="juego.html">🎮 Juego</a>
+<a class="boton boton-menu" href="Diario.html">📖 Diario</a>
+<a class="boton boton-menu" href="Tareas.html">📝 Tareas</a>
+<a class="boton boton-menu" href="Registro.html">🌸 Registro</a>
+</div>
+<a class="boton" href="index.html">🏠 Volver al inicio</a>
+</div><script>
+const lienzo=document.getElementById('fondo-animado'),ctxF=lienzo.getContext('2d');
+const emojisSKZ=['🐺','🐰','🦊','🐥','🐷','🐹','🐶','🐱'];
+function redimensionar(){lienzo.width=innerWidth;lienzo.height=innerHeight}
+redimensionar();addEventListener('resize',redimensionar);
+const estrellas=[],elementos=[];
+for(let i=0;i<90;i++) estrellas.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,tam:1+Math.random()*2.6,vel:.1+Math.random()*.4,fase:Math.random()*6.28,color:['#ffd700','#ffb6c1','#c8a2ff','#fff'][Math.floor(Math.random()*4)]});
+for(let i=0;i<14;i++) elementos.push({emoji:emojisSKZ[Math.floor(Math.random()*8)],x:Math.random()*innerWidth,y:Math.random()*innerHeight,vel:.25+Math.random()*.85,tam:20+Math.random()*32,w:Math.random()*6.28,wv:.01+Math.random()*.03,op:.35+Math.random()*.55});
+function animar(){
+    ctxF.clearRect(0,0,lienzo.width,lienzo.height);
+    for(const s of estrellas){s.y-=s.vel;if(s.y<-12){s.y=lienzo.height+12;s.x=Math.random()*lienzo.width} s.fase+=.05;ctxF.globalAlpha=.45+.55*Math.abs(Math.sin(s.fase));ctxF.fillStyle=s.color;ctxF.beginPath();ctxF.arc(s.x,s.y,s.tam,0,Math.PI*2);ctxF.fill()}
+    for(const e of elementos){e.y-=e.vel;e.w+=e.wv;if(e.y<-90){e.y=lienzo.height+90;e.x=Math.random()*lienzo.width;e.emoji=emojisSKZ[Math.floor(Math.random()*8)]}ctxF.globalAlpha=e.op;ctxF.font=e.tam+'px "Segoe UI Emoji"';ctxF.textAlign='center';ctxF.textBaseline='middle';ctxF.fillText(e.emoji,e.x+Math.sin(e.w)*14,e.y)}
+    ctxF.globalAlpha=1;requestAnimationFrame(animar)
+}
+animar();
+</script></body></html>
