@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Tareas - Isabella Rozo</title><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+    font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+    background:linear-gradient(180deg,#1e1b4b 0%,#4c1d95 45%,#a21caf 80%,#fb7185 100%);
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;padding:20px;overflow-x:hidden;
+}
+#fondo-animado{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
+.contenedor{
+    position:relative;z-index:1;background:rgba(255,255,255,.90);
+    backdrop-filter:blur(5px);border-radius:22px;padding:38px;
+    max-width:620px;width:100%;box-shadow:0 12px 45px rgba(0,0,0,.35);
+    text-align:center;border:1px solid rgba(255,255,255,.45)
+}
+h1,.titulo{color:#ffb6c1;font-size:2.1em;margin-bottom:15px;text-shadow:1px 2px 5px rgba(0,0,0,.15)}
+p{color:#666;font-size:1.08em;margin-bottom:20px}
+.boton{
+    background:linear-gradient(135deg,#b8e6b8,#6fcf6f);color:#2d6a4f;
+    border:none;padding:13px 28px;border-radius:25px;font-size:1.05em;
+    font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;
+    margin:5px;transition:transform .25s,box-shadow .25s
+}
+.boton:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(111,207,111,.45)}
+input,textarea{
+    width:100%;padding:12px 15px;border:2px solid #b8e6b8;border-radius:10px;
+    font-size:1em;outline:none;transition:border-color .3s,box-shadow .3s
+}
+input:focus,textarea:focus{border-color:#6fcf6f;box-shadow:0 0 8px rgba(111,207,111,.25)}
+
+.fila{display:flex;gap:10px;margin-bottom:20px}.fila input{flex:1}
+.lista{list-style:none;text-align:left;margin-bottom:20px;max-height:300px;overflow:auto}
+.lista li{background:#f9f9f9;border:1px solid #b8e6b8;border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;color:#333}
+.lista li.hecha{text-decoration:line-through;color:#999;background:#eef7ee}
+.lista button{background:#ffb6c1;color:white;border:none;border-radius:8px;padding:6px 10px;cursor:pointer}
+@media(max-width:520px){.fila{flex-direction:column}}
+</style></head><body><canvas id="fondo-animado"></canvas>
+<div class="contenedor"><h1>📝 Mis Tareas 📝</h1><p>Anota las tareas que tienes pendientes ✏️</p>
+<div class="fila"><input id="nuevaTarea" placeholder="Escribe una tarea..."><button class="boton" id="btn-agregar">Agregar</button></div>
+<ul class="lista" id="lista"></ul><a href="menu.html" class="boton">← Volver al menú</a></div>
+<script>
+const lienzo=document.getElementById('fondo-animado'),ctxF=lienzo.getContext('2d');
+const emojisSKZ=['🐺','🐰','🦊','🐥','🐷','🐹','🐶','🐱'];
+function redimensionar(){lienzo.width=innerWidth;lienzo.height=innerHeight}
+redimensionar();addEventListener('resize',redimensionar);
+const estrellas=[],elementos=[];
+for(let i=0;i<90;i++) estrellas.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,tam:1+Math.random()*2.6,vel:.1+Math.random()*.4,fase:Math.random()*6.28,color:['#ffd700','#ffb6c1','#c8a2ff','#fff'][Math.floor(Math.random()*4)]});
+for(let i=0;i<14;i++) elementos.push({emoji:emojisSKZ[Math.floor(Math.random()*8)],x:Math.random()*innerWidth,y:Math.random()*innerHeight,vel:.25+Math.random()*.85,tam:20+Math.random()*32,w:Math.random()*6.28,wv:.01+Math.random()*.03,op:.35+Math.random()*.55});
+function animar(){
+    ctxF.clearRect(0,0,lienzo.width,lienzo.height);
+    for(const s of estrellas){s.y-=s.vel;if(s.y<-12){s.y=lienzo.height+12;s.x=Math.random()*lienzo.width} s.fase+=.05;ctxF.globalAlpha=.45+.55*Math.abs(Math.sin(s.fase));ctxF.fillStyle=s.color;ctxF.beginPath();ctxF.arc(s.x,s.y,s.tam,0,Math.PI*2);ctxF.fill()}
+    for(const e of elementos){e.y-=e.vel;e.w+=e.wv;if(e.y<-90){e.y=lienzo.height+90;e.x=Math.random()*lienzo.width;e.emoji=emojisSKZ[Math.floor(Math.random()*8)]}ctxF.globalAlpha=e.op;ctxF.font=e.tam+'px "Segoe UI Emoji"';ctxF.textAlign='center';ctxF.textBaseline='middle';ctxF.fillText(e.emoji,e.x+Math.sin(e.w)*14,e.y)}
+    ctxF.globalAlpha=1;requestAnimationFrame(animar)
+}
+animar();
+
+const lista=document.getElementById('lista'),tareas=JSON.parse(localStorage.getItem('tareas')||'[]');
+function guardar(){localStorage.setItem('tareas',JSON.stringify(tareas))}
+function pintar(){lista.innerHTML='';tareas.forEach((tarea,indice)=>{const li=document.createElement('li');li.textContent=tarea.texto;if(tarea.hecha)li.classList.add('hecha');li.addEventListener('click',()=>{tarea.hecha=!tarea.hecha;guardar();pintar()});const b=document.createElement('button');b.textContent='Borrar';b.onclick=e=>{e.stopPropagation();tareas.splice(indice,1);guardar();pintar()};li.appendChild(b);lista.appendChild(li)})}
+document.getElementById('btn-agregar').onclick=()=>{const input=document.getElementById('nuevaTarea'),texto=input.value.trim();if(!texto)return;tareas.push({texto,hecha:false});guardar();input.value='';pintar()};pintar();
+</script></body></html>
